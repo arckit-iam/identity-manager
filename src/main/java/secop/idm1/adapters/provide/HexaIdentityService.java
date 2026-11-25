@@ -14,17 +14,21 @@ import secop.idm1.domain.model.Identity;
 import secop.idm1.domain.port.EmployeeIdGenerator;
 import secop.idm1.domain.port.IdentityProvider;
 import secop.idm1.domain.service.IdentityManager;
+import secop.idm1.domain.service.RightsManager;
 
 @Service
 public class HexaIdentityService implements IdentityManager {
 
     private final IdentityProvider identityProvider;
     private final EmployeeIdGenerator employeeIdGenerator;
+    private final RightsManager rightsManager;
 
     @Autowired
-    HexaIdentityService(IdentityProvider identityProvider, EmployeeIdGenerator employeeIdGenerator) {
+    HexaIdentityService(IdentityProvider identityProvider, EmployeeIdGenerator employeeIdGenerator,
+            RightsManager rightsManager) {
         this.identityProvider = identityProvider;
         this.employeeIdGenerator = employeeIdGenerator;
+        this.rightsManager = rightsManager;
     }
 
     @Override
@@ -61,6 +65,7 @@ public class HexaIdentityService implements IdentityManager {
     @Override
     public void deleteIdentity(String employeeId) {
         getIdentity(employeeId);
+        rightsManager.releaseAll(employeeId);
         identityProvider.deleteByEmployeeId(employeeId);
     }
 }

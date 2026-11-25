@@ -19,6 +19,8 @@ import secop.idm1.domain.exception.RoleConflictException;
 import secop.idm1.domain.model.EntitlementRef;
 import secop.idm1.domain.model.Role;
 import secop.idm1.domain.model.Scope;
+import secop.idm1.domain.port.ActivityProvider;
+import secop.idm1.domain.port.AssignmentProvider;
 import secop.idm1.domain.port.RoleProvider;
 import secop.idm1.domain.service.RoleManager;
 
@@ -30,10 +32,15 @@ public class HexaRoleService implements RoleManager {
     private static final int MAX_ENTITLEMENT_FIELD = 255;
 
     private final RoleProvider roleProvider;
+    private final ActivityProvider activityProvider;
+    private final AssignmentProvider assignmentProvider;
 
     @Autowired
-    HexaRoleService(RoleProvider roleProvider) {
+    HexaRoleService(RoleProvider roleProvider, ActivityProvider activityProvider,
+            AssignmentProvider assignmentProvider) {
         this.roleProvider = roleProvider;
+        this.activityProvider = activityProvider;
+        this.assignmentProvider = assignmentProvider;
     }
 
     @Override
@@ -71,6 +78,12 @@ public class HexaRoleService implements RoleManager {
     @Override
     public void deleteRole(String name) {
         getRole(name);
+        if (activityProvider.existsByRole(name)) {
+            throw new RoleConflictException("The role is used by an activity: " + name);
+        }
+        if (assignmentProvider.existsByRole(name)) {
+            throw new RoleConflictException("The role is assigned to identities: " + name);
+        }
         roleProvider.deleteByName(name);
     }
 

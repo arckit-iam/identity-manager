@@ -80,6 +80,27 @@ class ArcPublisherOrderAdapterTest {
     }
 
     @Test
+    void submitsAMembershipOrderAsAnAssignment() {
+        when(tokens.getToken()).thenReturn("t1");
+        server.expect(requestTo("http://arc-publisher/orders"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.action").value("CREATE"))
+                .andExpect(jsonPath("$.targetType").value("ASSIGNMENT"))
+                .andExpect(jsonPath("$.identityId").value("e1234-adm"))
+                .andExpect(jsonPath("$.targetSystem").value("ldap://ldap1"))
+                .andExpect(jsonPath("$.entitlementId").value("arc-admins"))
+                .andExpect(jsonPath("$.operation").doesNotExist())
+                .andRespond(withSuccess("\"" + orderId + "\"", MediaType.APPLICATION_JSON));
+
+        adapter.submit(new secop.idm1.domain.model.AssignmentOrder(orderId,
+                secop.idm1.domain.model.AssignmentOrder.Action.ADD, "e1234-adm", "admin",
+                new secop.idm1.domain.model.EntitlementRef("ldap://ldap1", "arc-admins"),
+                OffsetDateTime.parse("2026-07-01T00:00:00Z"), "right:e1234-adm:admin"));
+
+        server.verify();
+    }
+
+    @Test
     void submitsADeleteOrderForAnUncorrelatedAccountWithoutMetadata() {
         when(tokens.getToken()).thenReturn("t1");
         server.expect(requestTo("http://arc-publisher/orders"))

@@ -20,6 +20,7 @@ import secop.idm1.domain.port.ContractProvider;
 import secop.idm1.domain.port.ContractTypeCatalog;
 import secop.idm1.domain.port.IdentityProvider;
 import secop.idm1.domain.service.ContractManager;
+import secop.idm1.domain.service.RightsManager;
 
 @Service
 public class HexaContractService implements ContractManager {
@@ -27,13 +28,15 @@ public class HexaContractService implements ContractManager {
     private final ContractProvider contractProvider;
     private final IdentityProvider identityProvider;
     private final ContractTypeCatalog catalog;
+    private final RightsManager rightsManager;
 
     @Autowired
     HexaContractService(ContractProvider contractProvider, IdentityProvider identityProvider,
-            ContractTypeCatalog catalog) {
+            ContractTypeCatalog catalog, RightsManager rightsManager) {
         this.contractProvider = contractProvider;
         this.identityProvider = identityProvider;
         this.catalog = catalog;
+        this.rightsManager = rightsManager;
     }
 
     @Override
@@ -60,13 +63,18 @@ public class HexaContractService implements ContractManager {
     public Contract updateContract(String employeeId, Long contractId, String typeName, LocalDate startDate,
             LocalDate endDate, Map<String, Object> metadata) {
         Contract contract = find(employeeId, contractId);
-        return contractProvider.save(fill(contract, typeName, startDate, endDate, metadata));
+        Contract saved = contractProvider.save(fill(contract, typeName, startDate, endDate, metadata));
+        // Les dates du contrat bornent celles de ses assignations : les droits sont recalcules.
+        rightsManager.reconcile(employeeId);
+        return saved;
     }
 
     @Override
     public void deleteContract(String employeeId, Long contractId) {
         find(employeeId, contractId);
         contractProvider.deleteById(contractId);
+        // Ses assignations disparaissent avec lui : les droits qu'elles justifiaient sont retires.
+        rightsManager.reconcile(employeeId);
     }
 
     private Contract fill(Contract contract, String typeName, LocalDate startDate, LocalDate endDate,

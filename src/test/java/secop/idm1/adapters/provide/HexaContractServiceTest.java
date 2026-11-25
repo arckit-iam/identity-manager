@@ -29,6 +29,7 @@ import secop.idm1.domain.model.MetadataType;
 import secop.idm1.domain.port.ContractProvider;
 import secop.idm1.domain.port.ContractTypeCatalog;
 import secop.idm1.domain.port.IdentityProvider;
+import secop.idm1.domain.service.RightsManager;
 
 class HexaContractServiceTest {
 
@@ -37,6 +38,7 @@ class HexaContractServiceTest {
     private ContractProvider contracts;
     private IdentityProvider identities;
     private ContractTypeCatalog catalog;
+    private RightsManager rights;
     private HexaContractService service;
 
     @BeforeEach
@@ -44,7 +46,8 @@ class HexaContractServiceTest {
         contracts = mock(ContractProvider.class);
         identities = mock(IdentityProvider.class);
         catalog = mock(ContractTypeCatalog.class);
-        service = new HexaContractService(contracts, identities, catalog);
+        rights = mock(RightsManager.class);
+        service = new HexaContractService(contracts, identities, catalog, rights);
         ContractType contractor = new ContractType("contractor",
                 List.of(new MetadataField("company", MetadataType.STRING, true)));
         when(catalog.findAll()).thenReturn(List.of(contractor));
@@ -104,6 +107,7 @@ class HexaContractServiceTest {
 
         assertEquals(START.plusYears(1), updated.getEndDate());
         assertEquals("Globex", updated.getMetadata().get("company"));
+        verify(rights).reconcile("I000001");
     }
 
     @Test
@@ -124,5 +128,6 @@ class HexaContractServiceTest {
         service.deleteContract("I000001", 5L);
 
         verify(contracts).deleteById(5L);
+        verify(rights).reconcile("I000001");
     }
 }

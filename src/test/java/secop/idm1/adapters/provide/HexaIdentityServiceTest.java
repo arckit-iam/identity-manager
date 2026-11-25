@@ -21,18 +21,21 @@ import secop.idm1.domain.exception.NotFoundException;
 import secop.idm1.domain.model.Identity;
 import secop.idm1.domain.port.EmployeeIdGenerator;
 import secop.idm1.domain.port.IdentityProvider;
+import secop.idm1.domain.service.RightsManager;
 
 class HexaIdentityServiceTest {
 
     private IdentityProvider provider;
     private EmployeeIdGenerator generator;
+    private RightsManager rights;
     private HexaIdentityService service;
 
     @BeforeEach
     void setUp() {
         provider = mock(IdentityProvider.class);
         generator = mock(EmployeeIdGenerator.class);
-        service = new HexaIdentityService(provider, generator);
+        rights = mock(RightsManager.class);
+        service = new HexaIdentityService(provider, generator, rights);
         when(provider.save(any(Identity.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -103,6 +106,7 @@ class HexaIdentityServiceTest {
         service.deleteIdentity("I000001");
 
         verify(provider).deleteByEmployeeId("I000001");
+        verify(rights).releaseAll("I000001");
         assertThrows(NotFoundException.class, () -> service.deleteIdentity("absent"));
     }
 }

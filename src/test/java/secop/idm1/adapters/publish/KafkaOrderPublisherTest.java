@@ -95,6 +95,33 @@ class KafkaOrderPublisherTest {
     }
 
     @Test
+    void submitsAMembershipOrderAsAnAssignmentOnTheSystemOfTheEntitlement() throws Exception {
+        sendSucceeds();
+
+        publisher.submit(new secop.idm1.domain.model.AssignmentOrder(orderId,
+                secop.idm1.domain.model.AssignmentOrder.Action.REMOVE, "e1234-adm", "admin",
+                new secop.idm1.domain.model.EntitlementRef("ldap://ldap1", "arc-admins"),
+                OffsetDateTime.parse("2026-07-01T00:00:00Z"), "right:e1234-adm:admin:end"));
+
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(kafka).send(eq("arc.orders"), eq(orderId.toString()), json.capture());
+        JsonNode message = mapper.readTree(json.getValue());
+        assertEquals("SUBMIT", message.get("operation").asText());
+        assertEquals("DELETE", message.get("action").asText());
+        assertEquals("ASSIGNMENT", message.get("targetType").asText());
+        assertEquals("e1234-adm", message.get("identityId").asText());
+        assertEquals("admin", message.get("accountType").asText());
+        assertEquals("ldap://ldap1", message.get("targetSystem").asText());
+        assertEquals("arc-admins", message.get("entitlementId").asText());
+        assertEquals("arc-admins", message.get("entitlementName").asText());
+        assertEquals("identity-manager", message.get("source").asText());
+        assertEquals("2026-07-01T00:00:00Z", message.get("executeAt").asText());
+        OrderRequestDto dto = mapper.readValue(json.getValue(), OrderRequestDto.class);
+        assertEquals("arc-admins", dto.getEntitlementId());
+        assertEquals("arc-admins", dto.getEntitlementName());
+    }
+
+    @Test
     void cancelsAnOrderWithAMinimalMessage() throws Exception {
         sendSucceeds();
 

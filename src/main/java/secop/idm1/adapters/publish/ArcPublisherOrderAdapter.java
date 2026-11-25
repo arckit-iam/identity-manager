@@ -13,6 +13,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import secop.idm1.domain.model.AccountOrder;
+import secop.idm1.domain.model.AssignmentOrder;
 import secop.idm1.domain.port.OrderPublisher;
 
 /** Canal API : les ordres sont déposés par appel REST à arc-publisher ({@code ARC_ORDERS_CHANNEL=api}). */
@@ -44,7 +45,15 @@ public class ArcPublisherOrderAdapter implements OrderPublisher {
 
     @Override
     public void submit(AccountOrder order) {
-        OrderRequestDto request = OrderRequestDto.from(order, targetSystem, source);
+        post(OrderRequestDto.from(order, targetSystem, source));
+    }
+
+    @Override
+    public void submit(AssignmentOrder order) {
+        post(OrderRequestDto.from(order, source));
+    }
+
+    private void post(OrderRequestDto request) {
         withRetry(() -> restClient.post()
                 .uri("/orders")
                 .headers(headers -> headers.setBearerAuth(tokenProvider.getToken()))

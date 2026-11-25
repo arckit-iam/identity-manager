@@ -18,6 +18,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import secop.idm1.domain.model.AccountOrder;
+import secop.idm1.domain.model.AssignmentOrder;
 import secop.idm1.domain.port.OrderPublisher;
 
 /**
@@ -53,6 +54,13 @@ public class KafkaOrderPublisher implements OrderPublisher {
     @Override
     public void submit(AccountOrder order) {
         OrderRequestDto message = OrderRequestDto.from(order, targetSystem, source);
+        message.setOperation("SUBMIT");
+        send(order.id(), message);
+    }
+
+    @Override
+    public void submit(AssignmentOrder order) {
+        OrderRequestDto message = OrderRequestDto.from(order, source);
         message.setOperation("SUBMIT");
         send(order.id(), message);
     }

@@ -117,7 +117,26 @@ Un compte découvert dont l'identité n'existe pas encore reste non corrélé ju
 
 ## Rôles
 
-Un **rôle** est un ensemble nommé d'entitlements `(système, nom)` avec un **périmètre** déclaré (`TIER0`, `TIER1` ou `TIER2`). Le nom est en minuscules (`[a-z0-9][a-z0-9._-]*`, 100 caractères au plus) et ne change pas. Les entitlements sont des références libres : ils ne sont pas vérifiés contre ceux relevés dans l'annuaire. Seuls les administrateurs (`ARC_ADMIN`) peuvent écrire, car un rôle peut porter des droits `TIER0`. Cette première étape ne porte que la définition des rôles ; les activités et les assignations suivent (voir le document 15 d'`arc-docs`).
+Un **rôle** est un ensemble nommé d'entitlements `(système, nom)` avec un **périmètre** déclaré (`TIER0`, `TIER1` ou `TIER2`). Le nom est en minuscules (`[a-z0-9][a-z0-9._-]*`, 100 caractères au plus) et ne change pas. Les entitlements sont des références libres : ils ne sont pas vérifiés contre ceux relevés dans l'annuaire. Seuls les administrateurs (`ARC_ADMIN`) peuvent écrire, car un rôle peut porter des droits `TIER0`. Un rôle utilisé par une activité ou une assignation ne peut pas être supprimé (409).
+
+## Activités, assignations et droits
+
+Une **activité** est un ensemble de lignes `(rôle, type de compte)` : `GET /activities`, `GET /activities/{nom}` (lecture), `POST`, `PUT /activities/{nom}`, `DELETE` (administrateurs uniquement ; une activité assignée ne se supprime pas). Modifier une activité recalcule les droits de ses porteurs.
+
+Une **assignation** rattache une activité, ou directement un rôle (avec un type de compte et un motif obligatoire), à un **contrat** d'une identité, éventuellement bornée par des dates incluses dans celles du contrat :
+
+| Méthode et chemin | Rôle requis |
+| --- | --- |
+| `GET /identities/{id}/assignments`, `GET /identities/{id}/rights` | lecteur et plus |
+| `POST /identities/{id}/assignments` (`contractId`, `activity` **ou** `role` + `accountType` + `reason`, `startDate`, `endDate`) | publisher, admin |
+| `PUT /identities/{id}/assignments/{n}` (`startDate`, `endDate`) | publisher, admin |
+| `DELETE /identities/{id}/assignments/{n}` | publisher, admin |
+
+Les **droits effectifs** sont calculés par identité à partir de tous ses contrats : pour chaque couple (rôle, type de compte), les périodes des assignations sont réunies. Ainsi, quand un contrat se termine et qu'un autre commence, les droits du premier sont retirés (ordre `ASSIGNMENT` de type `DELETE` le lendemain de la fin) et ceux du second ajoutés ; quand deux contrats se chevauchent, ou se suivent sans interruption, les droits communs sont cumulés sans retrait ni nouvel ajout. Le compte nécessaire est créé automatiquement (source `ACTIVITY`) s'il manque et supprimé quand son dernier droit disparaît. Les droits dont la période est révolue sont conservés comme historique. Chaque changement de contrat, d'assignation ou d'activité recalcule la frise.
+
+Les ordres sont émis sur `arc.orders` (`targetType=ASSIGNMENT`, `CREATE` pour l'ajout au groupe, `DELETE` pour le retrait). `arc.rights.scopes.<tier0|tier1|tier2>=type1,type2` limite les types de compte sur lesquels un rôle de ce périmètre peut être délivré ; un périmètre non configuré n'est pas restreint.
+
+Limites connues : une modification des entitlements d'un rôle n'est pas propagée aux droits existants, et les ordres de retrait utilisent les entitlements courants du rôle.
 
 ## Configuration
 

@@ -25,6 +25,8 @@ import secop.idm1.domain.exception.RoleConflictException;
 import secop.idm1.domain.model.EntitlementRef;
 import secop.idm1.domain.model.Role;
 import secop.idm1.domain.model.Scope;
+import secop.idm1.domain.port.ActivityProvider;
+import secop.idm1.domain.port.AssignmentProvider;
 import secop.idm1.domain.port.RoleProvider;
 
 class HexaRoleServiceTest {
@@ -32,12 +34,16 @@ class HexaRoleServiceTest {
     private static final EntitlementRef ADMINS = new EntitlementRef("ad://DC01", "arc-admins");
 
     private RoleProvider roles;
+    private ActivityProvider activities;
+    private AssignmentProvider assignments;
     private HexaRoleService service;
 
     @BeforeEach
     void setUp() {
         roles = mock(RoleProvider.class);
-        service = new HexaRoleService(roles);
+        activities = mock(ActivityProvider.class);
+        assignments = mock(AssignmentProvider.class);
+        service = new HexaRoleService(roles, activities, assignments);
         when(roles.save(any(Role.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -146,6 +152,20 @@ class HexaRoleServiceTest {
         verify(roles).deleteByName("reader");
         assertThrows(NotFoundException.class, () -> service.deleteRole("absent"));
         verify(roles, never()).deleteByName("absent");
+    }
+
+    @Test
+    void refusesToDeleteARoleUsedByAnActivityOrAnAssignment() {
+        when(roles.findByName("reader")).thenReturn(Optional.of(stored("reader")));
+        when(activities.existsByRole("reader")).thenReturn(true);
+
+        assertThrows(RoleConflictException.class, () -> service.deleteRole("reader"));
+
+        when(activities.existsByRole("reader")).thenReturn(false);
+        when(assignments.existsByRole("reader")).thenReturn(true);
+
+        assertThrows(RoleConflictException.class, () -> service.deleteRole("reader"));
+        verify(roles, never()).deleteByName("reader");
     }
 
     @Test

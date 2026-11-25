@@ -8,5 +8,7 @@ public enum AccountSource {
     /** Créé par l'API (et provisionné via arc-publisher). */
     API,
     /** Découvert dans les événements consolidés (arc.sync.identity). */
-    DISCOVERED
+    DISCOVERED,
+    /** Provisionné automatiquement parce qu'une assignation exige ce type de compte ; supprimé avec la dernière. */
+    ACTIVITY
 }

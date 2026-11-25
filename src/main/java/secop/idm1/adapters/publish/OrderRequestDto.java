@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import secop.idm1.domain.model.AccountOrder;
+import secop.idm1.domain.model.AssignmentOrder;
 
 /**
  * Ordre tel que reçu par arc-publisher : corps de {@code POST /orders}, ou message Kafka à plat
@@ -21,6 +22,7 @@ import secop.idm1.domain.model.AccountOrder;
 public class OrderRequestDto {
 
     private static final String TARGET_TYPE = "IDENTITY";
+    private static final String ASSIGNMENT_TARGET_TYPE = "ASSIGNMENT";
 
     private String operation;
     private UUID id;
@@ -30,6 +32,8 @@ public class OrderRequestDto {
     private String identityName;
     private String targetSystem;
     private String accountType;
+    private String entitlementId;
+    private String entitlementName;
     private String source;
     private Map<String, String> attributes;
     @JsonFormat(shape = JsonFormat.Shape.STRING)
@@ -59,6 +63,27 @@ public class OrderRequestDto {
         return dto;
     }
 
+    /**
+     * Ordre d'appartenance : {@code identityId} est le compte, {@code targetSystem} le système du droit (le groupe),
+     * ajout = CREATE, retrait = DELETE.
+     */
+    public static OrderRequestDto from(AssignmentOrder order, String source) {
+        OrderRequestDto dto = new OrderRequestDto();
+        dto.id = order.id();
+        dto.action = order.action() == AssignmentOrder.Action.ADD ? "CREATE" : "DELETE";
+        dto.targetType = ASSIGNMENT_TARGET_TYPE;
+        dto.identityId = order.account();
+        dto.identityName = order.account();
+        dto.targetSystem = order.entitlement().system();
+        dto.accountType = order.accountType();
+        dto.entitlementId = order.entitlement().name();
+        dto.entitlementName = order.entitlement().name();
+        dto.source = source;
+        dto.executeAt = order.executeAt();
+        dto.correlationId = order.correlationId();
+        return dto;
+    }
+
     public String getOperation() { return operation; }
     public void setOperation(String operation) { this.operation = operation; }
     public UUID getId() { return id; }
@@ -75,6 +100,10 @@ public class OrderRequestDto {
     public void setTargetSystem(String targetSystem) { this.targetSystem = targetSystem; }
     public String getAccountType() { return accountType; }
     public void setAccountType(String accountType) { this.accountType = accountType; }
+    public String getEntitlementId() { return entitlementId; }
+    public void setEntitlementId(String entitlementId) { this.entitlementId = entitlementId; }
+    public String getEntitlementName() { return entitlementName; }
+    public void setEntitlementName(String entitlementName) { this.entitlementName = entitlementName; }
     public String getSource() { return source; }
     public void setSource(String source) { this.source = source; }
     public Map<String, String> getAttributes() { return attributes; }

@@ -118,7 +118,7 @@ class HexaAccountServiceTest {
         assertEquals(AccountSource.API, created.getSource());
         assertNotNull(created.getOrderId());
         assertNull(created.getEndOrderId());
-        verify(publisher).submit(argThat(o -> o.id().equals(created.getOrderId())
+        verify(publisher).submit(org.mockito.ArgumentMatchers.<AccountOrder>argThat(o -> o.id().equals(created.getOrderId())
                 && o.action() == AccountOrder.Action.CREATE && o.accountType().equals("employee")
                 && o.identifier().equals("e1234-adm") && !o.executeAt().isAfter(OffsetDateTime.now())));
     }
@@ -144,7 +144,7 @@ class HexaAccountServiceTest {
         assertThrows(InvalidAccountException.class,
                 () -> service.createAccount("zzz", "employee", "e1234", Map.of("department", "IT")));
         assertThrows(InvalidAccountException.class, () -> service.createAccount("e1234", null, null, Map.of()));
-        verify(publisher, never()).submit(any());
+        verify(publisher, never()).submit(any(AccountOrder.class));
     }
 
     @Test
@@ -216,7 +216,7 @@ class HexaAccountServiceTest {
 
         service.deleteAccount("e1234");
 
-        verify(publisher).submit(argThat(o -> o.action() == AccountOrder.Action.DELETE
+        verify(publisher).submit(org.mockito.ArgumentMatchers.<AccountOrder>argThat(o -> o.action() == AccountOrder.Action.DELETE
                 && o.identifier().equals(account.getIdentifier()) && o.correlationId().equals("account:e1234:delete")));
         verify(accounts).deleteByIdentifier("e1234");
         assertThrows(NotFoundException.class, () -> service.deleteAccount("absent"));
@@ -242,11 +242,11 @@ class HexaAccountServiceTest {
 
         assertNotNull(created.getOrderId());
         assertNotNull(created.getEndOrderId());
-        verify(publisher).submit(argThat(o -> o.id().equals(created.getOrderId())
+        verify(publisher).submit(org.mockito.ArgumentMatchers.<AccountOrder>argThat(o -> o.id().equals(created.getOrderId())
                 && o.action() == AccountOrder.Action.CREATE
                 && o.executeAt().toInstant().equals(Instant.parse("2026-06-25T00:00:00Z"))
                 && o.correlationId().equals("account:e1234-adm")));
-        verify(publisher).submit(argThat(o -> o.id().equals(created.getEndOrderId())
+        verify(publisher).submit(org.mockito.ArgumentMatchers.<AccountOrder>argThat(o -> o.id().equals(created.getEndOrderId())
                 && o.action() == AccountOrder.Action.DELETE
                 && o.executeAt().toInstant().equals(Instant.parse("2026-07-06T00:00:00Z"))
                 && o.correlationId().equals("account:e1234-adm:end")));
@@ -260,12 +260,12 @@ class HexaAccountServiceTest {
                 TODAY.plusDays(5), TODAY.plusDays(2)));
         assertThrows(InvalidAccountException.class, () -> service.createAccount("e1234-adm", null, null, metadata,
                 null, TODAY.minusDays(1)));
-        verify(publisher, never()).submit(any());
+        verify(publisher, never()).submit(any(AccountOrder.class));
     }
 
     @Test
     void cancelsTheCreationOrderWhenTheEndOrderCannotBePublished() {
-        org.mockito.Mockito.doNothing().doThrow(new IllegalStateException("down")).when(publisher).submit(any());
+        org.mockito.Mockito.doNothing().doThrow(new IllegalStateException("down")).when(publisher).submit(any(AccountOrder.class));
 
         assertThrows(IllegalStateException.class, () -> service.createAccount("e1234-adm", null, null,
                 Map.of("department", "IT"), null, TODAY.plusDays(3)));
@@ -282,7 +282,7 @@ class HexaAccountServiceTest {
 
         verify(publisher).cancel(account.getOrderId());
         verify(publisher).cancel(account.getEndOrderId());
-        verify(publisher, never()).submit(any());
+        verify(publisher, never()).submit(any(AccountOrder.class));
         verify(accounts).deleteByIdentifier("e1234");
     }
 
@@ -293,7 +293,7 @@ class HexaAccountServiceTest {
         service.deleteAccount("e1234");
 
         verify(publisher).cancel(account.getEndOrderId());
-        verify(publisher).submit(argThat(o -> o.action() == AccountOrder.Action.DELETE));
+        verify(publisher).submit(org.mockito.ArgumentMatchers.<AccountOrder>argThat(o -> o.action() == AccountOrder.Action.DELETE));
         verify(accounts).deleteByIdentifier("e1234");
     }
 
@@ -303,7 +303,7 @@ class HexaAccountServiceTest {
 
         service.deleteAccount("e1234");
 
-        verify(publisher, never()).submit(any());
+        verify(publisher, never()).submit(any(AccountOrder.class));
         verify(accounts).deleteByIdentifier("e1234");
     }
 
@@ -317,7 +317,7 @@ class HexaAccountServiceTest {
 
         verify(publisher).cancel(oldCreate);
         verify(publisher).cancel(oldEnd);
-        verify(publisher, org.mockito.Mockito.times(2)).submit(any());
+        verify(publisher, org.mockito.Mockito.times(2)).submit(any(AccountOrder.class));
         assertNotEquals(oldCreate, updated.getOrderId());
         assertNotEquals(oldEnd, updated.getEndOrderId());
         assertEquals(TODAY.plusDays(7), updated.getStartDate());
@@ -334,7 +334,7 @@ class HexaAccountServiceTest {
         assertEquals(create, updated.getOrderId());
         assertNotNull(updated.getEndOrderId());
         verify(publisher, never()).cancel(any());
-        verify(publisher).submit(argThat(o -> o.action() == AccountOrder.Action.DELETE));
+        verify(publisher).submit(org.mockito.ArgumentMatchers.<AccountOrder>argThat(o -> o.action() == AccountOrder.Action.DELETE));
     }
 
     @Test
@@ -345,7 +345,7 @@ class HexaAccountServiceTest {
         Account updated = service.updateDates("e1234", null, null);
 
         verify(publisher).cancel(end);
-        verify(publisher, never()).submit(any());
+        verify(publisher, never()).submit(any(AccountOrder.class));
         assertNull(updated.getEndOrderId());
         assertNull(updated.getEndDate());
     }
@@ -359,7 +359,7 @@ class HexaAccountServiceTest {
         assertThrows(AccountConflictException.class, () -> service.updateDates("e1234", null, null));
 
         assertThrows(NotFoundException.class, () -> service.updateDates("absent", null, null));
-        verify(publisher, never()).submit(any());
+        verify(publisher, never()).submit(any(AccountOrder.class));
     }
 
     @Test
@@ -406,7 +406,7 @@ class HexaAccountServiceTest {
                         && a.getSource() == AccountSource.DISCOVERED));
         verify(accounts).save(org.mockito.ArgumentMatchers.argThat(a ->
                 a.getIdentifier().equals("z9999") && a.getIdentity() == null));
-        verify(publisher, never()).submit(any());
+        verify(publisher, never()).submit(any(AccountOrder.class));
     }
 
     @Test
