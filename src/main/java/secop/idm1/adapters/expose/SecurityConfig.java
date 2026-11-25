@@ -22,6 +22,8 @@ import org.springframework.security.web.SecurityFilterChain;
  *   <li>{@code GET} sur {@code /identities/**}, {@code /accounts/**} et {@code /account-types} :
  *       {@code ARC_READER}, {@code ARC_PUBLISHER} ou {@code ARC_ADMIN}</li>
  *   <li>{@code POST}, {@code PUT} et {@code DELETE} sur ces chemins : {@code ARC_PUBLISHER} ou {@code ARC_ADMIN}</li>
+ *   <li>{@code GET} sur {@code /roles/**} : {@code ARC_READER}, {@code ARC_PUBLISHER} ou {@code ARC_ADMIN} ;
+ *       {@code POST}, {@code PUT} et {@code DELETE} : {@code ARC_ADMIN} seul (un rôle peut porter des droits TIER0)</li>
  *   <li>{@code /actuator/health} : public (sondes)</li>
  *   <li>tout le reste : refusé</li>
  * </ul>
@@ -42,8 +44,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/identities", "/identities/**", "/accounts", "/accounts/**",
-                                "/account-types", "/contracts", "/contract-types")
+                                "/account-types", "/contracts", "/contract-types", "/roles", "/roles/**")
                                 .hasAnyRole(READER, PUBLISHER, ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/roles").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.PUT, "/roles/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/roles/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/identities", "/identities/**", "/accounts", "/accounts/**")
                                 .hasAnyRole(PUBLISHER, ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/identities/**", "/accounts/**")

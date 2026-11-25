@@ -67,6 +67,11 @@ Toutes les routes exigent un jeton `Authorization: Bearer <jwt>` émis par [arc-
 | `PUT` | `/accounts/{identifier}/identity` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Corrèle manuellement le compte à une identité |
 | `POST` | `/accounts/correlate` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Rejoue les regex sur les comptes non corrélés |
 | `DELETE` | `/accounts/{identifier}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Supprime le compte (ordre DELETE, planifié au lendemain de `endDate` si elle est définie ; un ordre en attente est annulé) |
+| `GET` | `/roles` | `ARC_READER`, `ARC_PUBLISHER` ou `ARC_ADMIN` | Liste les rôles (ensembles d'entitlements) |
+| `GET` | `/roles/{name}` | idem | Retourne un rôle |
+| `POST` | `/roles` | `ARC_ADMIN` | Crée un rôle (`name`, `description`, `scope`, `entitlements[{system,name}]`) |
+| `PUT` | `/roles/{name}` | `ARC_ADMIN` | Modifie description, périmètre et entitlements (le nom est immuable) |
+| `DELETE` | `/roles/{name}` | `ARC_ADMIN` | Supprime un rôle |
 
 Tout autre chemin est refusé.
 
@@ -109,6 +114,10 @@ ARC_CONTRACTS_TYPES_0_METADATA_0_REQUIRED: 'true'
 ```
 
 Un compte découvert dont l'identité n'existe pas encore reste non corrélé jusqu'à `POST /accounts/correlate`.
+
+## Rôles
+
+Un **rôle** est un ensemble nommé d'entitlements `(système, nom)` avec un **périmètre** déclaré (`TIER0`, `TIER1` ou `TIER2`). Le nom est en minuscules (`[a-z0-9][a-z0-9._-]*`, 100 caractères au plus) et ne change pas. Les entitlements sont des références libres : ils ne sont pas vérifiés contre ceux relevés dans l'annuaire. Seuls les administrateurs (`ARC_ADMIN`) peuvent écrire, car un rôle peut porter des droits `TIER0`. Cette première étape ne porte que la définition des rôles ; les activités et les assignations suivent (voir le document 15 d'`arc-docs`).
 
 ## Configuration
 

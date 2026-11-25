@@ -12,6 +12,7 @@ import secop.idm1.domain.exception.AccountConflictException;
 import secop.idm1.domain.exception.IdentityConflictException;
 import secop.idm1.domain.exception.InvalidAccountException;
 import secop.idm1.domain.exception.NotFoundException;
+import secop.idm1.domain.exception.RoleConflictException;
 
 @RestControllerAdvice
 public class BusinessExceptionHandler {
@@ -26,7 +27,7 @@ public class BusinessExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
 
-    @ExceptionHandler({ AccountConflictException.class, IdentityConflictException.class })
+    @ExceptionHandler({ AccountConflictException.class, IdentityConflictException.class, RoleConflictException.class })
     public ResponseEntity<String> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }

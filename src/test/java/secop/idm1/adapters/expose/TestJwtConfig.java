@@ -19,6 +19,7 @@ class TestJwtConfig {
     @Bean
     JwtDecoder jwtDecoder() {
         return token -> switch (token) {
+            case "admin" -> jwt(List.of("ARC_ADMIN"));
             case "publisher" -> jwt(List.of("ARC_PUBLISHER"));
             case "reader" -> jwt(List.of("ARC_READER"));
             case "nobody" -> jwt(List.of());

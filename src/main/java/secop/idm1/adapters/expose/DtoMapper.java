@@ -3,13 +3,17 @@
 
 package secop.idm1.adapters.expose;
 
+import java.util.List;
+
 import org.springframework.stereotype.Component;
 
 import secop.idm1.domain.model.Account;
 import secop.idm1.domain.model.AccountType;
 import secop.idm1.domain.model.Contract;
 import secop.idm1.domain.model.ContractType;
+import secop.idm1.domain.model.EntitlementRef;
 import secop.idm1.domain.model.Identity;
+import secop.idm1.domain.model.Role;
 
 @Component
 public class DtoMapper {
@@ -38,6 +42,17 @@ public class DtoMapper {
         return new ContractTypeDto(type.name(), type.metadata().stream()
                 .map(f -> new AccountTypeDto.MetadataFieldDto(f.name(), f.type().name(), f.required()))
                 .toList());
+    }
+
+    public RoleDto toDto(Role role) {
+        return new RoleDto(role.getName(), role.getDescription(), role.getScope().name(),
+                role.getEntitlements().stream().map(e -> new RoleDto.EntitlementDto(e.system(), e.name())).toList(),
+                role.getCreatedAt());
+    }
+
+    public List<EntitlementRef> toEntitlements(List<RoleDto.EntitlementDto> entitlements) {
+        return entitlements == null ? null
+                : entitlements.stream().map(e -> e == null ? null : new EntitlementRef(e.system(), e.name())).toList();
     }
 
     public IdentityDto toDto(Identity identity) {
