@@ -3,6 +3,8 @@
 
 package arckit.identitymanager.adapters.provide;
 
+import org.hibernate.annotations.TenantId;
+import jakarta.persistence.Column;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -29,6 +31,10 @@ public class RoleEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @TenantId
+    @Column(name = "company", nullable = false, updatable = false)
+    private String company;
 
     private String name;
 

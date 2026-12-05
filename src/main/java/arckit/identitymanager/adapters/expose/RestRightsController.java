@@ -3,6 +3,7 @@
 
 package arckit.identitymanager.adapters.expose;
 
+import arckit.identitymanager.adapters.tenancy.RequiresFeature;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,7 @@ import arckit.identitymanager.domain.model.Assignment;
 import arckit.identitymanager.domain.service.RightsManager;
 
 /** Assignations (activités ou rôles directs) portées par les contrats d'une identité, et droits effectifs qui en résultent. */
+@RequiresFeature("roles-activities")
 @RestController
 public class RestRightsController {
 

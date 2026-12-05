@@ -3,6 +3,7 @@
 
 package arckit.identitymanager.adapters.expose;
 
+import arckit.identitymanager.adapters.tenancy.RequiresFeature;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import arckit.identitymanager.domain.service.AccountManager;
 import arckit.identitymanager.domain.service.IdentityManager;
 
 /** API des identités humaines. */
+@RequiresFeature("identities")
 @RestController
 public class RestIdentityController {
 

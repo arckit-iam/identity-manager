@@ -41,6 +41,28 @@ class AccountDiscoveryListenerTest {
     }
 
     @Test
+    void processesTheEventInTheCompanyItNames() {
+        java.util.concurrent.atomic.AtomicReference<String> seen = new java.util.concurrent.atomic.AtomicReference<>();
+        org.mockito.Mockito.doAnswer(i -> {
+            seen.set(arckit.identitymanager.adapters.tenancy.CompanyContext.current());
+            return null;
+        }).when(manager).discover("svc-a-batch", "CREATED");
+
+        listener.onIdentityEvent("{\"eventType\":\"CREATED\",\"name\":\"svc-a-batch\",\"company\":\"acme\"}");
+        org.junit.jupiter.api.Assertions.assertEquals("acme", seen.get());
+
+        listener.onIdentityEvent("{\"eventType\":\"CREATED\",\"name\":\"svc-a-batch\"}");
+        org.junit.jupiter.api.Assertions.assertEquals("default", seen.get());
+    }
+
+    @Test
+    void dropsAnEventWithAMalformedCompany() {
+        listener.onIdentityEvent("{\"eventType\":\"CREATED\",\"name\":\"svc-a-batch\",\"company\":\"../x\"}");
+
+        verify(manager, never()).discover(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void ignoresUnreadableMessages() {
         listener.onIdentityEvent("not json");
 

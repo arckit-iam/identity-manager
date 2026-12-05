@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
+import arckit.identitymanager.adapters.tenancy.CompanyContext;
 import arckit.identitymanager.domain.service.AccountManager;
 
 /**
@@ -34,7 +35,7 @@ public class AccountDiscoveryListener {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record IdentityEvent(String eventType, String name, String displayName) {
+    record IdentityEvent(String eventType, String name, String displayName, String company) {
         String identifier() {
             // "name" est l'identifiant technique (uid LDAP, sAMAccountName) sauf s'il s'agit d'un DN ;
             // "displayName" est alors la meilleure valeur disponible.
@@ -50,10 +51,14 @@ public class AccountDiscoveryListener {
     public void onIdentityEvent(String payload) {
         try {
             IdentityEvent event = objectMapper.readValue(payload, IdentityEvent.class);
-            accountManager.discover(event.identifier(), event.eventType());
+            // Hors requete, l'entreprise vient de l'evenement (champ company) ; absent, c'est 'default'.
+            CompanyContext.runAs(event.company(), () -> accountManager.discover(event.identifier(), event.eventType()));
         } catch (JacksonException e) {
             // Un message illisible ne doit pas bloquer la consommation du topic.
             log.warn("Ignored unreadable identity event: {}", e.getOriginalMessage());
+        } catch (IllegalArgumentException e) {
+            // Entreprise mal formee : l'evenement est ecarte, il ne doit ni bloquer le topic ni toucher une autre entreprise.
+            log.warn("Ignored identity event with an invalid company");
         }
     }
 }

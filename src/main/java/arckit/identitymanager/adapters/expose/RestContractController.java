@@ -3,6 +3,7 @@
 
 package arckit.identitymanager.adapters.expose;
 
+import arckit.identitymanager.adapters.tenancy.RequiresFeature;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import arckit.identitymanager.domain.service.ContractManager;
 import arckit.identitymanager.domain.service.IdentityManager;
 
+@RequiresFeature("contracts")
 @RestController
 public class RestContractController {
 

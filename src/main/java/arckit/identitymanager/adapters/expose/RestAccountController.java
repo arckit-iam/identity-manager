@@ -3,6 +3,7 @@
 
 package arckit.identitymanager.adapters.expose;
 
+import arckit.identitymanager.adapters.tenancy.RequiresFeature;
 import java.util.List;
 import java.util.Map;
 
@@ -22,6 +23,7 @@ import arckit.identitymanager.domain.model.AccountSchedule;
 import arckit.identitymanager.domain.service.AccountManager;
 
 /** API des comptes utilisateurs et des types de compte configurés. */
+@RequiresFeature("accounts.user")
 @RestController
 public class RestAccountController {
 
