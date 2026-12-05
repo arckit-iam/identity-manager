@@ -10,7 +10,7 @@ Client ──► POST /accounts ──► identity-manager (PostgreSQL)
                                    ▼
                              arc-publisher ──► Kafka ──► agent ──► annuaire
 
-arc-consolidator ──► Kafka arc.sync.identity ──► identity-manager (découverte, regex)
+agent (arc-agent-ad, arc-agent-openldap...) ──► Kafka arc.sync.identity ──► identity-manager (découverte, regex)
 ```
 
 ## Stack
