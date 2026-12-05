@@ -23,7 +23,7 @@ arc-consolidator ──► Kafka arc.sync.identity ──► identity-manager (d
 ## Architecture hexagonale
 
 ```text
-secop.idm1/
+arckit.identitymanager/
   domain/
     model/      Identity, Account, AccountType, AccountKind, MetadataField...
     port/       IdentityProvider, AccountProvider, OrderPublisher, AccountTypeCatalog
