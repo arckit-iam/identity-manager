@@ -10,8 +10,8 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import arckit.identitymanager.domain.service.AccountManager;
 
@@ -51,7 +51,7 @@ public class AccountDiscoveryListener {
         try {
             IdentityEvent event = objectMapper.readValue(payload, IdentityEvent.class);
             accountManager.discover(event.identifier(), event.eventType());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // Un message illisible ne doit pas bloquer la consommation du topic.
             log.warn("Ignored unreadable identity event: {}", e.getOriginalMessage());
         }

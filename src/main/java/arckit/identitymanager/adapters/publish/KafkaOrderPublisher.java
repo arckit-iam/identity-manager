@@ -14,8 +14,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import arckit.identitymanager.domain.model.AccountOrder;
 import arckit.identitymanager.domain.model.AssignmentOrder;
@@ -77,7 +77,7 @@ public class KafkaOrderPublisher implements OrderPublisher {
         try {
             String json = objectMapper.writeValueAsString(message);
             kafkaTemplate.send(topic, orderId.toString(), json).get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        } catch (JsonProcessingException | ExecutionException | TimeoutException e) {
+        } catch (JacksonException | ExecutionException | TimeoutException e) {
             throw new IllegalStateException("The order " + orderId + " could not be published to " + topic, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
