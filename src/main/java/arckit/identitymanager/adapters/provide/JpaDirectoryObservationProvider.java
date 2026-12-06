@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import arckit.identitymanager.domain.model.EntitlementTreatment;
 import arckit.identitymanager.domain.model.ObservedEntitlement;
 import arckit.identitymanager.domain.model.ObservedMembership;
 import arckit.identitymanager.domain.port.DirectoryObservationProvider;
@@ -47,6 +48,9 @@ public class JpaDirectoryObservationProvider implements DirectoryObservationProv
         entity.setLastEventType(entitlement.getLastEventType());
         entity.setLastEventAt(entitlement.getLastEventAt());
         entity.setFirstSeenAt(entitlement.getFirstSeenAt());
+        entity.setTreatment(entitlement.getTreatment() == null ? null : entitlement.getTreatment().name());
+        entity.setProduct(entitlement.getProduct());
+        entity.setTreatedAt(entitlement.getTreatedAt());
         return toDomain(entitlements.saveAndFlush(entity));
     }
 
@@ -96,6 +100,9 @@ public class JpaDirectoryObservationProvider implements DirectoryObservationProv
         entitlement.setLastEventType(entity.getLastEventType());
         entitlement.setLastEventAt(entity.getLastEventAt());
         entitlement.setFirstSeenAt(entity.getFirstSeenAt());
+        entitlement.setTreatment(entity.getTreatment() == null ? null : EntitlementTreatment.valueOf(entity.getTreatment()));
+        entitlement.setProduct(entity.getProduct());
+        entitlement.setTreatedAt(entity.getTreatedAt());
         return entitlement;
     }
 

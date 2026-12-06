@@ -25,4 +25,9 @@ public class ObservedEntitlement {
     String lastEventType;
     OffsetDateTime lastEventAt;
     OffsetDateTime firstSeenAt;
+    /** Traitement d'un groupe créé hors ARC ; {@code null} tant qu'aucune décision n'a été prise. */
+    EntitlementTreatment treatment;
+    /** Produit auquel le groupe est rattaché ({@link EntitlementTreatment#PRODUCT} seulement). */
+    String product;
+    OffsetDateTime treatedAt;
 }

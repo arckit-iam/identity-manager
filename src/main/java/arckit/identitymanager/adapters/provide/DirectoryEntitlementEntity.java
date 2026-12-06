@@ -49,4 +49,7 @@ public class DirectoryEntitlementEntity {
     private OffsetDateTime lastEventAt;
 
     private OffsetDateTime firstSeenAt;
+    private String treatment;
+    private String product;
+    private OffsetDateTime treatedAt;
 }

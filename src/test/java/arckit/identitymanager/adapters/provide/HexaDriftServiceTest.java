@@ -4,24 +4,33 @@
 package arckit.identitymanager.adapters.provide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import arckit.identitymanager.domain.exception.InvalidAccountException;
+import arckit.identitymanager.domain.exception.NotFoundException;
 import arckit.identitymanager.domain.model.Account;
 import arckit.identitymanager.domain.model.Drift;
 import arckit.identitymanager.domain.model.DriftKind;
 import arckit.identitymanager.domain.model.EffectiveRight;
 import arckit.identitymanager.domain.model.EntitlementRef;
+import arckit.identitymanager.domain.model.EntitlementTreatment;
 import arckit.identitymanager.domain.model.ObservedEntitlement;
 import arckit.identitymanager.domain.model.ObservedMembership;
 import arckit.identitymanager.domain.model.Role;
@@ -150,6 +159,109 @@ class HexaDriftServiceTest {
         groups.add(group("orphan", "external", true));
 
         assertTrue(service.getDrifts().isEmpty());
+    }
+
+    @Test
+    void aTreatedGroupIsNoLongerAnOrphan() {
+        ObservedEntitlement attached = group("shadow-admins", "external", false);
+        attached.setTreatment(EntitlementTreatment.PRODUCT);
+        attached.setProduct("Compta");
+        ObservedEntitlement transverse = group("all-staff", "external", false);
+        transverse.setTreatment(EntitlementTreatment.TRANSVERSAL);
+        groups.add(attached);
+        groups.add(transverse);
+        groups.add(group("still-orphan", "external", false));
+
+        List<Drift> drifts = service.getDrifts();
+
+        assertEquals(1, drifts.size());
+        assertEquals("still-orphan", drifts.get(0).entitlement());
+    }
+
+    @Test
+    void listsTheObservedGroupsWithoutTheDeletedOnes() {
+        groups.add(group("alive", "external", false));
+        groups.add(group("gone", "external", true));
+
+        List<ObservedEntitlement> listed = service.getEntitlements();
+
+        assertEquals(1, listed.size());
+        assertEquals("alive", listed.get(0).getName());
+    }
+
+    @Test
+    void attachesAnOrphanToAProduct() {
+        ObservedEntitlement orphan = group("shadow-admins", "external", false);
+        when(observations.findEntitlement("ldap://L", "shadow-admins")).thenReturn(Optional.of(orphan));
+        when(observations.save(orphan)).thenReturn(orphan);
+
+        ObservedEntitlement treated = service.treat("ldap://L", "shadow-admins", EntitlementTreatment.PRODUCT,
+                "  Compta ");
+
+        assertEquals(EntitlementTreatment.PRODUCT, treated.getTreatment());
+        assertEquals("Compta", treated.getProduct());
+        assertNotNull(treated.getTreatedAt());
+    }
+
+    @Test
+    void aTransverseGroupKeepsNoProduct() {
+        ObservedEntitlement orphan = group("all-staff", "external", false);
+        orphan.setProduct("old");
+        when(observations.findEntitlement("ldap://L", "all-staff")).thenReturn(Optional.of(orphan));
+        when(observations.save(orphan)).thenReturn(orphan);
+
+        ObservedEntitlement treated = service.treat("ldap://L", "all-staff", EntitlementTreatment.TRANSVERSAL, "x");
+
+        assertEquals(EntitlementTreatment.TRANSVERSAL, treated.getTreatment());
+        assertNull(treated.getProduct());
+    }
+
+    @Test
+    void refusesATreatmentWithoutTypeOrWithoutProduct() {
+        assertThrows(InvalidAccountException.class, () -> service.treat("ldap://L", "g", null, null));
+        assertThrows(InvalidAccountException.class,
+                () -> service.treat("ldap://L", "g", EntitlementTreatment.PRODUCT, null));
+        assertThrows(InvalidAccountException.class,
+                () -> service.treat("ldap://L", "g", EntitlementTreatment.PRODUCT, " "));
+        verify(observations, never()).save(any(ObservedEntitlement.class));
+    }
+
+    @Test
+    void refusesToTreatAnUnknownOrDeletedGroup() {
+        when(observations.findEntitlement("ldap://L", "ghost")).thenReturn(Optional.empty());
+        when(observations.findEntitlement("ldap://L", "gone"))
+                .thenReturn(Optional.of(group("gone", "external", true)));
+
+        assertThrows(NotFoundException.class,
+                () -> service.treat("ldap://L", "ghost", EntitlementTreatment.TRANSVERSAL, null));
+        assertThrows(NotFoundException.class,
+                () -> service.treat("ldap://L", "gone", EntitlementTreatment.TRANSVERSAL, null));
+        verify(observations, never()).save(any(ObservedEntitlement.class));
+    }
+
+    @Test
+    void cancelingATreatmentMakesTheGroupAnOrphanAgain() {
+        ObservedEntitlement treated = group("shadow-admins", "external", false);
+        treated.setTreatment(EntitlementTreatment.PRODUCT);
+        treated.setProduct("Compta");
+        treated.setTreatedAt(AT);
+        when(observations.findEntitlement("ldap://L", "shadow-admins")).thenReturn(Optional.of(treated));
+        when(observations.save(treated)).thenReturn(treated);
+
+        ObservedEntitlement result = service.untreat("ldap://L", "shadow-admins");
+
+        assertNull(result.getTreatment());
+        assertNull(result.getProduct());
+        assertNull(result.getTreatedAt());
+        groups.add(result);
+        assertEquals(DriftKind.UNMANAGED_ENTITLEMENT, service.getDrifts().get(0).kind());
+    }
+
+    @Test
+    void cancelingTheTreatmentOfAnUnknownGroupIsRefused() {
+        when(observations.findEntitlement("ldap://L", "ghost")).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> service.untreat("ldap://L", "ghost"));
     }
 
     @Test

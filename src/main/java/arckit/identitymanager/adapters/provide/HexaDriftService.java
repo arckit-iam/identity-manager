@@ -17,11 +17,14 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import arckit.identitymanager.domain.exception.InvalidAccountException;
+import arckit.identitymanager.domain.exception.NotFoundException;
 import arckit.identitymanager.domain.model.Account;
 import arckit.identitymanager.domain.model.Drift;
 import arckit.identitymanager.domain.model.DriftKind;
 import arckit.identitymanager.domain.model.EffectiveRight;
 import arckit.identitymanager.domain.model.EntitlementRef;
+import arckit.identitymanager.domain.model.EntitlementTreatment;
 import arckit.identitymanager.domain.model.ObservedEntitlement;
 import arckit.identitymanager.domain.model.ObservedMembership;
 import arckit.identitymanager.domain.model.Role;
@@ -90,7 +93,7 @@ public class HexaDriftService implements DriftManager {
             if (group.isDeleted() && !managing.isEmpty()) {
                 drifts.add(new Drift(DriftKind.DELETED_ENTITLEMENT, group.getSystem(), group.getName(), null, null,
                         null, managing, group.getOrigin(), group.getLastEventAt()));
-            } else if (!group.isDeleted() && managing.isEmpty()) {
+            } else if (!group.isDeleted() && managing.isEmpty() && group.getTreatment() == null) {
                 drifts.add(new Drift(DriftKind.UNMANAGED_ENTITLEMENT, group.getSystem(), group.getName(), null, null,
                         null, List.of(), group.getOrigin(), group.getLastEventAt()));
             }
@@ -120,6 +123,43 @@ public class HexaDriftService implements DriftManager {
 
         drifts.sort(Comparator.comparing(Drift::detectedAt, Comparator.nullsLast(Comparator.<OffsetDateTime>reverseOrder())));
         return drifts;
+    }
+
+    @Override
+    public List<ObservedEntitlement> getEntitlements() {
+        return observations.findAllEntitlements().stream().filter(group -> !group.isDeleted()).toList();
+    }
+
+    @Override
+    public ObservedEntitlement treat(String system, String name, EntitlementTreatment treatment, String product) {
+        if (treatment == null) {
+            throw new InvalidAccountException("A treatment is required");
+        }
+        if (treatment == EntitlementTreatment.PRODUCT && (product == null || product.isBlank())) {
+            throw new InvalidAccountException("A product is required to attach a group to a product");
+        }
+        ObservedEntitlement group = find(system, name);
+        if (group.isDeleted()) {
+            throw new NotFoundException("The group no longer exists in the directory: " + name);
+        }
+        group.setTreatment(treatment);
+        group.setProduct(treatment == EntitlementTreatment.PRODUCT ? product.trim() : null);
+        group.setTreatedAt(OffsetDateTime.now());
+        return observations.save(group);
+    }
+
+    @Override
+    public ObservedEntitlement untreat(String system, String name) {
+        ObservedEntitlement group = find(system, name);
+        group.setTreatment(null);
+        group.setProduct(null);
+        group.setTreatedAt(null);
+        return observations.save(group);
+    }
+
+    private ObservedEntitlement find(String system, String name) {
+        return observations.findEntitlement(system, name)
+                .orElseThrow(() -> new NotFoundException("The group is unknown: " + name));
     }
 
     /** Un evenement ecrit par ARC (arc-agent) n'est pas un ecart ; origine inconnue (null) : on ne peut pas l'exclure. */

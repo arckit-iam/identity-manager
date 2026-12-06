@@ -97,6 +97,34 @@ class JpaDirectoryObservationProviderTest {
     }
 
     @Test
+    void theTreatmentOfAnEntitlementIsMappedBothWays() {
+        DirectoryEntitlementEntity entity = entitlementEntity();
+        entity.setTreatment("PRODUCT");
+        entity.setProduct("Compta");
+        entity.setTreatedAt(AT);
+        when(entitlements.findBySystemIgnoreCaseAndNameIgnoreCase("ad://DC01", "gg-compta"))
+                .thenReturn(Optional.of(entity));
+        when(entitlements.findById(4L)).thenReturn(Optional.of(entity));
+        when(entitlements.saveAndFlush(any(DirectoryEntitlementEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+        ObservedEntitlement found = provider.findEntitlement("ad://DC01", "gg-compta").orElseThrow();
+        assertEquals(arckit.identitymanager.domain.model.EntitlementTreatment.PRODUCT, found.getTreatment());
+        assertEquals("Compta", found.getProduct());
+        assertEquals(AT, found.getTreatedAt());
+
+        found.setTreatment(arckit.identitymanager.domain.model.EntitlementTreatment.TRANSVERSAL);
+        found.setProduct(null);
+        ObservedEntitlement saved = provider.save(found);
+        assertEquals(arckit.identitymanager.domain.model.EntitlementTreatment.TRANSVERSAL, saved.getTreatment());
+        assertEquals("TRANSVERSAL", entity.getTreatment());
+        assertEquals(null, entity.getProduct());
+
+        found.setTreatment(null);
+        provider.save(found);
+        assertEquals(null, entity.getTreatment());
+    }
+
+    @Test
     void newEntitlementIsCreatedFromTheDomain() {
         when(entitlements.saveAndFlush(any(DirectoryEntitlementEntity.class))).thenAnswer(i -> i.getArgument(0));
         ObservedEntitlement entitlement = new ObservedEntitlement();
