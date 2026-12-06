@@ -42,9 +42,10 @@ Représentation :
 
 | Endpoint | Corps | Réponse |
 |---|---|---|
-| `GET /contracts` | filtres `identity`, `type`, ou `reference` (+ `source`) pour retrouver un contrat par son id métier | `200` liste |
+| `GET /contracts` | filtres `identity`, `type`, ou `reference` pour retrouver un contrat par son id métier ; avec `source` la recherche est exacte, sans `source` elle porte sur toutes les sources | `200` liste |
 | `GET /persons/{employeeId}/contracts` | | `200`, `404` |
 | `POST /persons/{employeeId}/contracts` | `reference` (obligatoire), `source`, `type`, `startDate`, `endDate`, `metadata` | `201`, `400` (référence absente, type ou métadonnées invalides), `404`, `409` (référence déjà utilisée, ou chevauchement avec un contrat du même type) |
+| `PUT /persons/{employeeId}/contracts` | idem `POST`, **upsert par référence** : crée le contrat si le couple `(source, reference)` est inconnu, sinon le met à jour (`type`, dates, métadonnées) ; pensé pour les flux RH | `201` (créé), `200` (mis à jour), `400`, `404`, `409` (référence portée par une autre personne, ou chevauchement) |
 | `PUT /persons/{employeeId}/contracts/{id}` | idem ; `reference` et `source` sont facultatifs mais ne peuvent pas changer | `200`, `400` (changement de référence ou de source), `404`, `409` |
 | `DELETE /persons/{employeeId}/contracts/{id}` | | `204`, `404` |
 | `GET /requests/contracts?employeeId=` | contrats parmi lesquels choisir celui qui porte une demande (soi-même, une personne que l'on dirige, ou gestionnaire) | `200`, `403`, `404` |

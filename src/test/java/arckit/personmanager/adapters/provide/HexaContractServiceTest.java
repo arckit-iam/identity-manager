@@ -196,6 +196,42 @@ class HexaContractServiceTest {
     }
 
     @Test
+    void saveByReferenceCreatesThenUpdatesTheSameContract() {
+        ContractType type = catalog.findByName("contractor").orElseThrow();
+        Contract existing = stored(5L, "I000001");
+        existing.setReference("HR-1");
+        existing.setSource("RH");
+        when(contracts.findById(5L)).thenReturn(Optional.of(existing));
+
+        // inconnue : creation
+        var created = service.saveByReference("I000001", data(type.name(), "HR-1", "RH", START, null, ACME));
+        assertTrue(created.created());
+        assertEquals("HR-1", created.contract().getReference());
+
+        // connue : le meme contrat est mis a jour
+        when(contracts.findByReference("RH", "HR-1")).thenReturn(Optional.of(existing));
+        var updated = service.saveByReference("I000001", data("contractor", "HR-1", "RH", START, START.plusYears(1), ACME));
+        assertEquals(false, updated.created());
+        assertEquals(5L, updated.contract().getId());
+        assertEquals(START.plusYears(1), updated.contract().getEndDate());
+    }
+
+    @Test
+    void saveByReferenceRequiresAReferenceAndKnowsItsOwner() {
+        Contract other = stored(7L, "I000002");
+        other.setReference("HR-2");
+        when(contracts.findByReference(null, "HR-2")).thenReturn(Optional.of(other));
+
+        assertThrows(InvalidAccountException.class,
+                () -> service.saveByReference("I000001", data("contractor", " ", null, START, null, ACME)));
+        assertThrows(ContractConflictException.class,
+                () -> service.saveByReference("I000001", data("contractor", "HR-2", null, START, null, ACME)));
+        assertThrows(NotFoundException.class,
+                () -> service.saveByReference("absent", data("contractor", "HR-3", null, START, null, ACME)));
+        verify(contracts, never()).save(any());
+    }
+
+    @Test
     void aContractOfAnotherIdentityOrAbsentIs404() {
         when(contracts.findById(5L)).thenReturn(Optional.of(stored(5L, "I000002")));
 

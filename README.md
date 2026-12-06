@@ -113,7 +113,7 @@ ARC_CONTRACTS_TYPES_0_METADATA_0_TYPE: STRING
 ARC_CONTRACTS_TYPES_0_METADATA_0_REQUIRED: 'true'
 ```
 
-Chaque contrat a un **identifiant métier** : une `reference` fournie par la source (RH, achats…) et une `source` facultative, uniques ensemble. Prolonger ou raccourcir un contrat est une modification du même contrat (sa référence et sa source ne changent pas) ; un nouveau contrat reçoit une nouvelle référence, et une référence déjà utilisée est refusée (409). Deux contrats du même type ne peuvent pas se chevaucher pour une même personne.
+Chaque contrat a un **identifiant métier** : une `reference` fournie par la source (RH, achats…) et une `source` facultative, uniques ensemble. Prolonger ou raccourcir un contrat est une modification du même contrat (sa référence et sa source ne changent pas) ; un nouveau contrat reçoit une nouvelle référence, et une référence déjà utilisée est refusée (409). Deux contrats du même type ne peuvent pas se chevaucher pour une même personne. Les flux RH peuvent utiliser `PUT /persons/{id}/contracts` (upsert par référence : `201` si créé, `200` si mis à jour) et retrouver un contrat par `GET /contracts?reference=` (la source est facultative).
 
 Un compte découvert dont l'identité n'existe pas encore reste non corrélé jusqu'à `POST /accounts/correlate`.
 

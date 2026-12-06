@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import arckit.personmanager.domain.model.Contract;
 import arckit.personmanager.domain.service.ContractManager;
 import arckit.personmanager.domain.service.IdentityManager;
 
@@ -47,9 +48,12 @@ public class RestContractController {
             @RequestParam(required = false) String type, @RequestParam(required = false) String reference,
             @RequestParam(required = false) String source) {
         if (reference != null) {
-            // Recherche par identifiant métier : au plus un contrat.
-            return contractManager.findByReference(source, reference).stream()
-                    .filter(c -> identity == null || identity.equals(c.getEmployeeId()))
+            // Recherche par identifiant métier. Sans source : toutes les sources ; source vide : les contrats sans source.
+            List<Contract> found = source == null
+                    ? contractManager.getContracts(identity, type).stream()
+                            .filter(c -> reference.trim().equals(c.getReference())).toList()
+                    : contractManager.findByReference(source, reference);
+            return found.stream().filter(c -> identity == null || identity.equals(c.getEmployeeId()))
                     .filter(c -> type == null || type.equals(c.getType())).map(mapper::toDto).toList();
         }
         return contractManager.getContracts(identity, type).stream().map(mapper::toDto).toList();
@@ -66,6 +70,15 @@ public class RestContractController {
             @RequestBody ContractRequest request) {
         ContractDto created = mapper.toDto(contractManager.createContract(employeeId, request.toData()));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /** Synchronisation par identifiant métier : 201 si le contrat est créé, 200 s'il est mis à jour. */
+    @PutMapping("/persons/{employeeId}/contracts")
+    public ResponseEntity<ContractDto> saveContractByReference(@PathVariable String employeeId,
+            @RequestBody ContractRequest request) {
+        ContractManager.SavedContract saved = contractManager.saveByReference(employeeId, request.toData());
+        return ResponseEntity.status(saved.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(mapper.toDto(saved.contract()));
     }
 
     @PutMapping("/persons/{employeeId}/contracts/{contractId}")

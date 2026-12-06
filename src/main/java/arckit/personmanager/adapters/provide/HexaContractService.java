@@ -99,6 +99,23 @@ public class HexaContractService implements ContractManager {
     }
 
     @Override
+    public SavedContract saveByReference(String employeeId, ContractData data) {
+        requireIdentity(employeeId);
+        String reference = text(data.reference());
+        if (reference == null) {
+            throw new InvalidAccountException("The contract reference is required");
+        }
+        Contract existing = contractProvider.findByReference(text(data.source()), reference).orElse(null);
+        if (existing == null) {
+            return new SavedContract(createContract(employeeId, data), true);
+        }
+        if (!employeeId.equals(existing.getEmployeeId())) {
+            throw new ContractConflictException("The contract " + reference + " belongs to another person");
+        }
+        return new SavedContract(updateContract(employeeId, existing.getId(), data), false);
+    }
+
+    @Override
     public void deleteContract(String employeeId, Long contractId) {
         find(employeeId, contractId);
         contractProvider.deleteById(contractId);

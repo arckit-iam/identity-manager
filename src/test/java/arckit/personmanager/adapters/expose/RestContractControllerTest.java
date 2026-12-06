@@ -147,6 +147,34 @@ class RestContractControllerTest {
     }
 
     @Test
+    void withoutSourceTheReferenceIsSearchedInEverySource() throws Exception {
+        when(contracts.getContracts(null, null)).thenReturn(List.of(contract()));
+
+        mvc.perform(get("/contracts?reference=PO-2026-14").header("Authorization", bearer("reader")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].source").value("ACHATS"));
+    }
+
+    @Test
+    void putOnTheContractsOfAPersonSynchronisesByBusinessReference() throws Exception {
+        when(contracts.saveByReference(eq("I000001"), any()))
+                .thenReturn(new ContractManager.SavedContract(contract(), true))
+                .thenReturn(new ContractManager.SavedContract(contract(), false));
+
+        mvc.perform(put("/persons/I000001/contracts").header("Authorization", bearer("publisher"))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reference").value("PO-2026-14"));
+        mvc.perform(put("/persons/I000001/contracts").header("Authorization", bearer("publisher"))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isOk());
+        mvc.perform(put("/persons/I000001/contracts").header("Authorization", bearer("reader"))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void aDuplicatedReferenceOrAnOverlapIs409() throws Exception {
         when(contracts.createContract(any(), any())).thenThrow(new ContractConflictException("overlaps"));
 
