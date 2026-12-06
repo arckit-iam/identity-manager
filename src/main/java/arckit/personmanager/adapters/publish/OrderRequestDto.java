@@ -70,6 +70,13 @@ public class OrderRequestDto {
                 if (order.action() == AccountOrder.Action.CREATE && !order.enabled()) {
                     attributes.put(ACCOUNT_ENABLED, "false");
                 }
+                if (order.action() == AccountOrder.Action.CREATE) {
+                    order.routing().forEach((key, value) -> {
+                        if (value != null && !value.isBlank()) {
+                            attributes.put(key, value);
+                        }
+                    });
+                }
             }
         }
         dto.attributes = attributes;

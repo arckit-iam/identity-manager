@@ -107,7 +107,7 @@ public class DtoMapper {
 
     public IdentityDto toDto(Identity identity) {
         return new IdentityDto(identity.getEmployeeId(), identity.getFirstName(), identity.getLastName(),
-                identity.getEmail(), identity.getCreatedAt());
+                identity.getEmail(), identity.getTemporaryEmail(), identity.getCreatedAt());
     }
 
     public Identity toDomain(IdentityRequest request) {
@@ -115,6 +115,7 @@ public class DtoMapper {
         identity.setFirstName(request.firstName());
         identity.setLastName(request.lastName());
         identity.setEmail(request.email());
+        identity.setTemporaryEmail(request.temporaryEmail());
         return identity;
     }
 }

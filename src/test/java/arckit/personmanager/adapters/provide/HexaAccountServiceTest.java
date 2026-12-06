@@ -45,6 +45,7 @@ import arckit.personmanager.domain.port.AccountTypeCatalog;
 import arckit.personmanager.domain.port.DirectoryCatalog;
 import arckit.personmanager.domain.port.IdentityProvider;
 import arckit.personmanager.domain.port.OrderPublisher;
+import arckit.personmanager.domain.port.TeamProvider;
 import arckit.personmanager.domain.service.OrderSchedule;
 
 class HexaAccountServiceTest {
@@ -85,7 +86,7 @@ class HexaAccountServiceTest {
         identities = mock(IdentityProvider.class);
         publisher = mock(OrderPublisher.class);
         service = new HexaAccountService(accounts, identities, catalog(List.of(serviceType, userType)),
-                directories, publisher, schedule);
+                directories, publisher, schedule, new CredentialRouting(identities, mock(TeamProvider.class)));
         when(accounts.save(any(Account.class))).thenAnswer(i -> i.getArgument(0));
         when(identities.existsByEmployeeId("e1234")).thenReturn(true);
     }
@@ -157,7 +158,7 @@ class HexaAccountServiceTest {
     void createNeedsAnExistingIdentity() {
         AccountType free = new AccountType("free", AccountKind.USER, Pattern.compile("free-.*"), List.of());
         HexaAccountService other = new HexaAccountService(accounts, identities, catalog(List.of(free, userType)),
-                directories, publisher, schedule);
+                directories, publisher, schedule, new CredentialRouting(identities, mock(TeamProvider.class)));
 
         assertThrows(InvalidAccountException.class, () -> other.createAccount("free-x", null, null, null));
         assertThrows(NotFoundException.class,

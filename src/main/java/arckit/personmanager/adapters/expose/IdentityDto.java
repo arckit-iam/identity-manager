@@ -10,5 +10,6 @@ public record IdentityDto(
         String firstName,
         String lastName,
         String email,
+        String temporaryEmail,
         OffsetDateTime createdAt) {
 }

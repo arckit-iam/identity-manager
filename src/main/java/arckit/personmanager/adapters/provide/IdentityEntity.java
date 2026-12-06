@@ -35,5 +35,7 @@ public class IdentityEntity {
 
     private String email;
 
+    private String temporaryEmail;
+
     private OffsetDateTime createdAt;
 }

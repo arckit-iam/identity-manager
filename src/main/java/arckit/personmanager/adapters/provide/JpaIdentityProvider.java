@@ -32,6 +32,7 @@ public class JpaIdentityProvider implements IdentityProvider {
         entity.setFirstName(identity.getFirstName());
         entity.setLastName(identity.getLastName());
         entity.setEmail(identity.getEmail());
+        entity.setTemporaryEmail(identity.getTemporaryEmail());
         if (entity.getCreatedAt() == null) {
             entity.setCreatedAt(identity.getCreatedAt() != null ? identity.getCreatedAt() : OffsetDateTime.now());
         }
@@ -66,6 +67,7 @@ public class JpaIdentityProvider implements IdentityProvider {
         identity.setFirstName(entity.getFirstName());
         identity.setLastName(entity.getLastName());
         identity.setEmail(entity.getEmail());
+        identity.setTemporaryEmail(entity.getTemporaryEmail());
         identity.setCreatedAt(entity.getCreatedAt());
         return identity;
     }

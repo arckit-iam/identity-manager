@@ -44,4 +44,21 @@ class OrderRequestDtoAccountStateTest {
         assertEquals("false", disabled.getAttributes().get("accountEnabled"));
         assertFalse(enabled.getAttributes().containsKey("accountEnabled"));
     }
+
+    @Test
+    void aCreationCarriesTheRoutingOfTheCredentialsAndOtherActionsDoNot() {
+        Map<String, String> routing = Map.of(AccountOrder.TENANT, "acme", AccountOrder.NOTIFY_TEMPORARY_EMAIL,
+                "marie@example.org", AccountOrder.NOTIFY_EMAIL, " ");
+        AccountOrder create = new AccountOrder(UUID.randomUUID(), Action.CREATE, "I000001", "standard", "I000001",
+                Map.of(), OffsetDateTime.now(), "c", "ad://AD01", true, routing);
+        AccountOrder disable = new AccountOrder(UUID.randomUUID(), Action.DISABLE, "I000001", "standard", "I000001",
+                Map.of(), OffsetDateTime.now(), "c", "ad://AD01", true, routing);
+
+        Map<String, String> attributes = OrderRequestDto.from(create, "ldap://LDAP01", "im").getAttributes();
+
+        assertEquals("acme", attributes.get("arc.tenant"));
+        assertEquals("marie@example.org", attributes.get("arc.notify.temporaryEmail"));
+        assertFalse(attributes.containsKey("arc.notify.email"));
+        assertFalse(OrderRequestDto.from(disable, "ldap://LDAP01", "im").getAttributes().containsKey("arc.tenant"));
+    }
 }

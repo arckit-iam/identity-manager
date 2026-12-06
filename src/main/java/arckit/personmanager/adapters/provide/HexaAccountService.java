@@ -44,17 +44,19 @@ public class HexaAccountService implements AccountManager {
     private final DirectoryCatalog directories;
     private final OrderPublisher orderPublisher;
     private final OrderSchedule schedule;
+    private final CredentialRouting credentialRouting;
 
     @Autowired
     HexaAccountService(AccountProvider accountProvider, IdentityProvider identityProvider,
             AccountTypeCatalog catalog, DirectoryCatalog directories, OrderPublisher orderPublisher,
-            OrderSchedule schedule) {
+            OrderSchedule schedule, CredentialRouting credentialRouting) {
         this.accountProvider = accountProvider;
         this.identityProvider = identityProvider;
         this.catalog = catalog;
         this.directories = directories;
         this.orderPublisher = orderPublisher;
         this.schedule = schedule;
+        this.credentialRouting = credentialRouting;
     }
 
     @Override
@@ -164,7 +166,7 @@ public class HexaAccountService implements AccountManager {
         UUID id = UUID.randomUUID();
         orderPublisher.submit(AccountOrder.of(id, AccountOrder.Action.CREATE, account,
                 schedule.startAt(account.getStartDate()), "account:" + account.getIdentifier(),
-                !isDisabled(account)));
+                !isDisabled(account), credentialRouting.forIdentity(account.getIdentity())));
         account.setOrderId(id);
     }
 

@@ -59,6 +59,7 @@ public class HexaIdentityService implements IdentityManager {
         existing.setFirstName(identity.getFirstName());
         existing.setLastName(identity.getLastName());
         existing.setEmail(identity.getEmail());
+        existing.setTemporaryEmail(identity.getTemporaryEmail());
         return identityProvider.save(existing);
     }
 

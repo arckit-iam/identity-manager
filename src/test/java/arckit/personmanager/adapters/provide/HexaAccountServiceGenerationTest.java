@@ -31,6 +31,7 @@ import arckit.personmanager.domain.port.AccountProvider;
 import arckit.personmanager.domain.port.AccountTypeCatalog;
 import arckit.personmanager.domain.port.IdentityProvider;
 import arckit.personmanager.domain.port.OrderPublisher;
+import arckit.personmanager.domain.port.TeamProvider;
 import arckit.personmanager.domain.service.OrderSchedule;
 
 /** Comptes standard (I+6 chiffres) et admin (A+6 chiffres) dont l'identifiant est généré à partir du matricule. */
@@ -66,7 +67,8 @@ class HexaAccountServiceGenerationTest {
                 return types.stream().filter(t -> t.name().equals(name)).findFirst();
             }
         }, new ConfiguredDirectoryCatalog(new DirectoryProperties(), "ldap://LDAP01"), publisher,
-                new OrderSchedule(Clock.systemUTC(), ZoneOffset.UTC));
+                new OrderSchedule(Clock.systemUTC(), ZoneOffset.UTC),
+                new CredentialRouting(identities, mock(TeamProvider.class)));
         when(accounts.save(any(Account.class))).thenAnswer(i -> i.getArgument(0));
         when(identities.existsByEmployeeId("I000042")).thenReturn(true);
     }
