@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 Dédale Solutions
 SPDX-License-Identifier: EUPL-1.2
 -->
 
-# API REST d'identity-manager
+# API REST d'person-manager
 
 Base : `http://localhost:8083`. Authentification : `Authorization: Bearer <jwt>` (jeton émis par arc-auth, claim `roles`). Lecture : `ARC_READER`, `ARC_PUBLISHER` ou `ARC_ADMIN` ; écriture : `ARC_PUBLISHER` ou `ARC_ADMIN`.
 
@@ -19,12 +19,12 @@ Représentation :
 
 | Endpoint | Corps | Réponse |
 |---|---|---|
-| `GET /identities` | | `200` liste |
-| `GET /identities/{employeeId}` | | `200`, `404` |
-| `GET /identities/{employeeId}/accounts` | | `200` comptes de l'identité, `404` |
-| `POST /identities` | `firstName`, `lastName`, `email` (le matricule `I<DDDDDD>` est généré) | `201` + `Location` + identité avec son matricule |
-| `PUT /identities/{employeeId}` | identité | `200` (le matricule n'est pas modifiable), `404` |
-| `DELETE /identities/{employeeId}` | | `204`, `404` ; les comptes liés deviennent non corrélés |
+| `GET /persons` | | `200` liste |
+| `GET /persons/{employeeId}` | | `200`, `404` |
+| `GET /persons/{employeeId}/accounts` | | `200` comptes de l'identité, `404` |
+| `POST /persons` | `firstName`, `lastName`, `email` (le matricule `I<DDDDDD>` est généré) | `201` + `Location` + identité avec son matricule |
+| `PUT /persons/{employeeId}` | identité | `200` (le matricule n'est pas modifiable), `404` |
+| `DELETE /persons/{employeeId}` | | `204`, `404` ; les comptes liés deviennent non corrélés |
 
 ## Types de compte
 
@@ -42,11 +42,16 @@ Représentation :
 
 | Endpoint | Corps | Réponse |
 |---|---|---|
-| `GET /contracts` | filtres `identity`, `type` | `200` liste |
-| `GET /identities/{employeeId}/contracts` | | `200`, `404` |
-| `POST /identities/{employeeId}/contracts` | `type`, `startDate`, `endDate`, `metadata` | `201`, `400` (type ou métadonnées invalides), `404` |
-| `PUT /identities/{employeeId}/contracts/{id}` | idem | `200`, `400`, `404` |
-| `DELETE /identities/{employeeId}/contracts/{id}` | | `204`, `404` |
+| `GET /contracts` | filtres `identity`, `type`, ou `reference` (+ `source`) pour retrouver un contrat par son id métier | `200` liste |
+| `GET /persons/{employeeId}/contracts` | | `200`, `404` |
+| `POST /persons/{employeeId}/contracts` | `reference` (obligatoire), `source`, `type`, `startDate`, `endDate`, `metadata` | `201`, `400` (référence absente, type ou métadonnées invalides), `404`, `409` (référence déjà utilisée, ou chevauchement avec un contrat du même type) |
+| `PUT /persons/{employeeId}/contracts/{id}` | idem ; `reference` et `source` sont facultatifs mais ne peuvent pas changer | `200`, `400` (changement de référence ou de source), `404`, `409` |
+| `DELETE /persons/{employeeId}/contracts/{id}` | | `204`, `404` |
+| `GET /requests/contracts?employeeId=` | contrats parmi lesquels choisir celui qui porte une demande (soi-même, une personne que l'on dirige, ou gestionnaire) | `200`, `403`, `404` |
+
+**Identifiant métier.** Un contrat porte une `reference` (100 caractères au plus, fournie par la source : RH, achats…) et une `source` facultative ; le couple est unique par société. Prolonger ou raccourcir un contrat est une modification (`PUT`) du même contrat, qui garde sa référence ; un nouveau contrat a une nouvelle référence. Les contrats existants reçoivent `CT-<id>`.
+
+Une demande de rôle ou d'activité sans `contractId` est portée par l'unique contrat de la personne, ou par le seul contrat en cours ; sinon `400` liste les contrats possibles.
 
 ## Comptes
 
@@ -73,6 +78,6 @@ Représentation :
 
 ## Ordre de provisioning
 
-Message de la file `arc.orders` (clé = identifiant de l'ordre) ou `POST /orders` d'arc-publisher : `targetType=IDENTITY`, `action=CREATE|DELETE`, `identityId=<identifier>`, `accountType`, `source=identity-manager`, `attributes` : `employeeId` (si corrélé), `metadata.<champ>`.
+Message de la file `arc.orders` (clé = identifiant de l'ordre) ou `POST /orders` d'arc-publisher : `targetType=IDENTITY`, `action=CREATE|DELETE`, `identityId=<identifier>`, `accountType`, `source=person-manager`, `attributes` : `employeeId` (si corrélé), `metadata.<champ>`.
 
 Temporalité : `CREATE` est exécuté à `startDate` (immédiatement si absente ou atteinte), `DELETE` au lendemain de `endDate`. Un ordre non encore exécuté est annulé par un message `CANCEL` (ou `DELETE /orders/{id}`).

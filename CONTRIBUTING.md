@@ -1,4 +1,4 @@
-# Contribuer à identity-manager
+# Contribuer à person-manager
 
 Merci de l'intérêt porté à ce projet. Les contributions (corrections, tests, documentation, nouvelles fonctionnalités) sont les bienvenues.
 

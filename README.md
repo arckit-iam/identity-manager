@@ -1,16 +1,16 @@
-# Identity Manager
+# Person Manager
 
-Service de gestion des **identités humaines** et de leurs **comptes utilisateurs** (comptes nominatifs, administrateurs...) de la plateforme [Instant Access Provider](https://github.com/arckit-iam/InstantAccessPublisher).
+Service de gestion des **personnes** (identités humaines, identifiées par leur matricule) et de leurs **comptes utilisateurs** (comptes nominatifs, administrateurs...) de la plateforme [Instant Access Provider](https://github.com/arckit-iam/InstantAccessPublisher).
 
 Chaque compte est corrélé à une identité humaine (matricule) grâce à une regex portée par son **type de compte**. Les comptes arrivent par l'API (un **ordre** de provisioning est alors déposé dans la file `arc.orders` consommée par [arc-publisher](https://github.com/arckit-iam/arc-publisher), ou envoyé à son API) ou par **découverte** à partir des événements consolidés (`arc.sync.identity`). Le pendant pour les comptes non utilisateurs (comptes de service) est [product-manager](https://github.com/arckit-iam/product-manager).
 
 ```text
-Client ──► POST /accounts ──► identity-manager (PostgreSQL)
+Client ──► POST /accounts ──► person-manager (PostgreSQL)
                                    │ ordre IDENTITY / CREATE (Kafka arc.orders, ou POST /orders)
                                    ▼
                              arc-publisher ──► Kafka ──► agent ──► annuaire
 
-agent (arc-agent-ad, arc-agent-openldap...) ──► Kafka arc.sync.identity ──► identity-manager (découverte, regex)
+agent (arc-agent-ad, arc-agent-openldap...) ──► Kafka arc.sync.identity ──► person-manager (découverte, regex)
 ```
 
 ## Stack
@@ -23,7 +23,7 @@ agent (arc-agent-ad, arc-agent-openldap...) ──► Kafka arc.sync.identity �
 ## Architecture hexagonale
 
 ```text
-arckit.identitymanager/
+arckit.personmanager/
   domain/
     model/      Identity, Account, AccountType, AccountKind, MetadataField...
     port/       IdentityProvider, AccountProvider, OrderPublisher, AccountTypeCatalog
@@ -45,18 +45,18 @@ Toutes les routes exigent un jeton `Authorization: Bearer <jwt>` émis par [arc-
 
 | Méthode | Endpoint | Rôle requis | Description |
 |---|---|---|---|
-| `GET` | `/identities` | `ARC_READER`, `ARC_PUBLISHER` ou `ARC_ADMIN` | Liste les identités |
-| `GET` | `/identities/{employeeId}` | idem | Retourne une identité |
-| `GET` | `/identities/{employeeId}/accounts` | idem | Comptes d'une identité |
-| `POST` | `/identities` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Crée une identité (prénom, nom, e-mail) ; le matricule `I<DDDDDD>` est généré |
-| `PUT` | `/identities/{employeeId}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Met à jour nom, prénom, e-mail |
-| `DELETE` | `/identities/{employeeId}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Supprime l'identité (ses comptes deviennent non corrélés) |
+| `GET` | `/persons` | `ARC_READER`, `ARC_PUBLISHER` ou `ARC_ADMIN` | Liste les personnes |
+| `GET` | `/persons/{employeeId}` | idem | Retourne une personne |
+| `GET` | `/persons/{employeeId}/accounts` | idem | Comptes d'une personne |
+| `POST` | `/persons` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Crée une identité (prénom, nom, e-mail) ; le matricule `I<DDDDDD>` est généré |
+| `PUT` | `/persons/{employeeId}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Met à jour nom, prénom, e-mail |
+| `DELETE` | `/persons/{employeeId}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Supprime l'identité (ses comptes deviennent non corrélés) |
 | `GET` | `/contract-types` | `ARC_READER`, `ARC_PUBLISHER` ou `ARC_ADMIN` | Types de contrat configurés |
 | `GET` | `/contracts` | idem | Liste (filtres `identity`, `type`) |
-| `GET` | `/identities/{employeeId}/contracts` | idem | Contrats d'une identité |
-| `POST` | `/identities/{employeeId}/contracts` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Ajoute un contrat (`type`, `startDate`, `endDate`, `metadata`) |
-| `PUT` | `/identities/{employeeId}/contracts/{id}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Met à jour un contrat |
-| `DELETE` | `/identities/{employeeId}/contracts/{id}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Supprime un contrat |
+| `GET` | `/persons/{employeeId}/contracts` | idem | Contrats d'une identité |
+| `POST` | `/persons/{employeeId}/contracts` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Ajoute un contrat (`type`, `startDate`, `endDate`, `metadata`) |
+| `PUT` | `/persons/{employeeId}/contracts/{id}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Met à jour un contrat |
+| `DELETE` | `/persons/{employeeId}/contracts/{id}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Supprime un contrat |
 | `GET` | `/account-types` | `ARC_READER`, `ARC_PUBLISHER` ou `ARC_ADMIN` | Types de compte utilisateur configurés |
 | `GET` | `/accounts` | idem | Liste (filtres `identity`, `type`, `uncorrelated=true`) |
 | `GET` | `/accounts/{identifier}` | idem | Retourne un compte |
@@ -88,7 +88,7 @@ Un **type de compte** est défini par le déploiement (Helm/variables d'environn
 
 Les métadonnées sont stockées en `JSONB` (colonne `account.metadata`, index GIN) : ajouter un champ ne nécessite ni migration ni changement de modèle ; un champ inconnu, manquant (obligatoire) ou mal typé est refusé (`400`).
 
-Le **matricule** est généré à la création d'une identité (`I` + 6 chiffres, séquence PostgreSQL ; préfixe `ARC_IDENTITY_EMPLOYEE_ID_PREFIX`). Exemple : un compte `standard` porte le matricule (`I000042`), un compte `admin` porte `A000042` et est corrélé à l'identité `I000042`.
+Le **matricule** est généré à la création d'une identité (`I` + 6 chiffres, séquence PostgreSQL ; préfixe `ARC_PERSON_EMPLOYEE_ID_PREFIX`). Exemple : un compte `standard` porte le matricule (`I000042`), un compte `admin` porte `A000042` et est corrélé à l'identité `I000042`.
 
 ```yaml
 ARC_ACCOUNTS_TYPES_0_NAME: standard
@@ -113,6 +113,8 @@ ARC_CONTRACTS_TYPES_0_METADATA_0_TYPE: STRING
 ARC_CONTRACTS_TYPES_0_METADATA_0_REQUIRED: 'true'
 ```
 
+Chaque contrat a un **identifiant métier** : une `reference` fournie par la source (RH, achats…) et une `source` facultative, uniques ensemble. Prolonger ou raccourcir un contrat est une modification du même contrat (sa référence et sa source ne changent pas) ; un nouveau contrat reçoit une nouvelle référence, et une référence déjà utilisée est refusée (409). Deux contrats du même type ne peuvent pas se chevaucher pour une même personne.
+
 Un compte découvert dont l'identité n'existe pas encore reste non corrélé jusqu'à `POST /accounts/correlate`.
 
 ## Rôles
@@ -127,10 +129,10 @@ Une **assignation** rattache une activité, ou directement un rôle (avec un typ
 
 | Méthode et chemin | Rôle requis |
 | --- | --- |
-| `GET /identities/{id}/assignments`, `GET /identities/{id}/rights` | lecteur et plus |
-| `POST /identities/{id}/assignments` (`contractId`, `activity` **ou** `role` + `accountType` + `reason`, `startDate`, `endDate`) | publisher, admin |
-| `PUT /identities/{id}/assignments/{n}` (`startDate`, `endDate`) | publisher, admin |
-| `DELETE /identities/{id}/assignments/{n}` | publisher, admin |
+| `GET /persons/{id}/assignments`, `GET /persons/{id}/rights` | lecteur et plus |
+| `POST /persons/{id}/assignments` (`contractId`, `activity` **ou** `role` + `accountType` + `reason`, `startDate`, `endDate`) | publisher, admin |
+| `PUT /persons/{id}/assignments/{n}` (`startDate`, `endDate`) | publisher, admin |
+| `DELETE /persons/{id}/assignments/{n}` | publisher, admin |
 
 Les **droits effectifs** sont calculés par identité à partir de tous ses contrats : pour chaque couple (rôle, type de compte), les périodes des assignations sont réunies. Ainsi, quand un contrat se termine et qu'un autre commence, les droits du premier sont retirés (ordre `ASSIGNMENT` de type `DELETE` le lendemain de la fin) et ceux du second ajoutés ; quand deux contrats se chevauchent, ou se suivent sans interruption, les droits communs sont cumulés sans retrait ni nouvel ajout. Le compte nécessaire est créé automatiquement (source `ACTIVITY`) s'il manque et supprimé quand son dernier droit disparaît. Les droits dont la période est révolue sont conservés comme historique. Chaque changement de contrat, d'assignation ou d'activité recalcule la frise.
 
@@ -150,14 +152,14 @@ Limites connues : une modification des entitlements d'un rôle n'est pas propag�
 | `ARC_SECURITY_JWK_SET_URI` | Clés publiques d'arc-auth (défaut `http://arc-auth:8082/.well-known/jwks.json`) |
 | `ARC_SECURITY_AUDIENCE` | Valeur attendue du claim `aud` (défaut `arc`) |
 | `ARC_AUTH_URL` | URL d'arc-auth (défaut `http://arc-auth:8082`) |
-| `ARC_AUTH_USERNAME` / `_PASSWORD` | Compte de service (membre de `arc-publishers`) avec lequel identity-manager appelle arc-publisher (canal `api` uniquement) |
+| `ARC_AUTH_USERNAME` / `_PASSWORD` | Compte de service (membre de `arc-publishers`) avec lequel person-manager appelle arc-publisher (canal `api` uniquement) |
 | `ARC_ORDERS_CHANNEL` | Canal des ordres : `kafka` (défaut, file `arc.orders`) ou `api` (REST vers arc-publisher) |
 | `ARC_ORDERS_TOPIC` | Topic des ordres (défaut `arc.orders`) |
 | `ARC_ORDERS_ZONE` | Fuseau qui définit les jours de `startDate` / `endDate` (défaut `UTC`) |
 | `ARC_PUBLISHER_URL` | URL d'arc-publisher, canal `api` uniquement (défaut `http://arc-publisher:8081`) |
 | `ARC_PUBLISHER_TARGET_SYSTEM` | Système cible des ordres (défaut `ad://DC01`) |
-| `ARC_PUBLISHER_SOURCE` | Valeur du champ `source` des ordres (défaut `identity-manager`) |
-| `ARC_IDENTITY_EMPLOYEE_ID_PREFIX` | Préfixe des matricules générés (défaut `I`) |
+| `ARC_PUBLISHER_SOURCE` | Valeur du champ `source` des ordres (défaut `person-manager`) |
+| `ARC_PERSON_EMPLOYEE_ID_PREFIX` | Préfixe des matricules générés (défaut `I`) |
 | `ARC_ACCOUNTS_TYPES_<n>_*` | Types de compte (voir ci-dessus) |
 | `ARC_CONTRACTS_TYPES_<n>_*` | Types de contrat (voir ci-dessus) |
 | `ARC_DISCOVERY_ENABLED` | Active la découverte Kafka (défaut `false`) |

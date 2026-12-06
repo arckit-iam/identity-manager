@@ -1,7 +1,7 @@
 services:
   api:
     build: .
-    container_name: identity-manager-api
+    container_name: person-manager-api
     ports:
       - "8083:8083"
     depends_on:
@@ -24,17 +24,17 @@ services:
       ARC_PUBLISHER_URL: ${ARC_PUBLISHER_URL:-http://arc-publisher:8081}
     restart: unless-stopped
     networks:
-      - identity-manager-net
+      - person-manager-net
 
   db:
     image: postgres:16-alpine
-    container_name: identity-manager-db
+    container_name: person-manager-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - identity-manager-data:/var/lib/postgresql/data
+      - person-manager-data:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:5433:5432"
     healthcheck:
@@ -44,11 +44,11 @@ services:
       retries: 5
     restart: unless-stopped
     networks:
-      - identity-manager-net
+      - person-manager-net
 
 volumes:
-  identity-manager-data:
+  person-manager-data:
 
 networks:
-  identity-manager-net:
+  person-manager-net:
     driver: bridge

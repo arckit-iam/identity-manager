@@ -13,9 +13,9 @@ SPDX-License-Identifier: EUPL-1.2
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>secop</groupId>
-	<artifactId>identity-manager</artifactId>
+	<artifactId>person-manager</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>identity-manager</name>
+	<name>person-manager</name>
 	<description>Identity Manager — human identities and user accounts</description>
 	<organization>
 		<name>Dédale Solutions</name>
@@ -144,7 +144,7 @@ SPDX-License-Identifier: EUPL-1.2
 				<configuration>
 					<excludes>
 						<!-- Point d'entrée : aucune logique à tester -->
-						<exclude>**/IdentityManagerApplication.class</exclude>
+						<exclude>**/PersonManagerApplication.class</exclude>
 					</excludes>
 				</configuration>
 				<executions>
