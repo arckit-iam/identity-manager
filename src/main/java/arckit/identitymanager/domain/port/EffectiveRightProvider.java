@@ -15,5 +15,8 @@ public interface EffectiveRightProvider {
     /** Droits d'une identité, triés par rôle, type de compte et début. */
     List<EffectiveRight> findByEmployee(String employeeId);
 
+    /** Droits effectifs de toutes les identités de l'entreprise courante. */
+    List<EffectiveRight> findAll();
+
     void deleteById(Long id);
 }

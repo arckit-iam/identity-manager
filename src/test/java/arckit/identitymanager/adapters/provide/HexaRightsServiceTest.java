@@ -669,6 +669,11 @@ class HexaRightsServiceTest {
         }
 
         @Override
+        public List<EffectiveRight> findAll() {
+            return rightStore.values().stream().sorted((a, b) -> a.getId().compareTo(b.getId())).toList();
+        }
+
+        @Override
         public void deleteById(Long id) {
             rightStore.remove(id);
         }

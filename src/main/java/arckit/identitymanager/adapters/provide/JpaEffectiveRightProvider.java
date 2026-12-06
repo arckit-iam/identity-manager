@@ -5,7 +5,9 @@ package arckit.identitymanager.adapters.provide;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -54,6 +56,16 @@ public class JpaEffectiveRightProvider implements EffectiveRightProvider {
                         .findByIdentityIdOrderByRoleNameAscAccountTypeAscStartDateAsc(identity.getId()).stream()
                         .map(entity -> toDomain(entity, employeeId)).toList())
                 .orElse(List.of());
+    }
+
+    @Override
+    public List<EffectiveRight> findAll() {
+        Map<Long, String> employees = new HashMap<>();
+        identityRepository.findAll().forEach(identity -> employees.put(identity.getId(), identity.getEmployeeId()));
+        return rightRepository.findAll().stream()
+                .filter(entity -> employees.containsKey(entity.getIdentityId()))
+                .map(entity -> toDomain(entity, employees.get(entity.getIdentityId())))
+                .toList();
     }
 
     @Override

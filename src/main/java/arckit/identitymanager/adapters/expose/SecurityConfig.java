@@ -27,6 +27,7 @@ import org.springframework.security.web.SecurityFilterChain;
  *       des droits TIER0). Les assignations et droits d'une identité ({@code /identities/{id}/assignments},
  *       {@code /rights}) suivent les règles de {@code /identities/**}</li>
  *   <li>{@code GET} sur {@code /directories} (annuaires cibles) et {@code /teams/**} (équipes) : mêmes lecteurs ;
+ *       {@code GET /drifts} (écarts entre l'annuaire et ARC) : mêmes lecteurs ;
  *       écritures sur {@code /teams/**} : {@code ARC_ADMIN} seul (l'appartenance délimite le périmètre d'un
  *       responsable d'équipe)</li>
  *   <li>{@code /actuator/health} : public (sondes)</li>
@@ -50,7 +51,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/identities", "/identities/**", "/accounts", "/accounts/**",
                                 "/account-types", "/contracts", "/contract-types", "/roles", "/roles/**", "/activities",
-                                "/activities/**", "/directories", "/teams", "/teams/**")
+                                "/activities/**", "/directories", "/teams", "/teams/**", "/drifts")
                                 .hasAnyRole(READER, PUBLISHER, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/teams").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/teams/**").hasRole(ADMIN)
